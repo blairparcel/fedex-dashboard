@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FedEx Driver Performance Summary</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 20px;
+            background-color: #f8f9fa;
+            color: #333;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #4a0e78 0%, #6d28aa 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: 600;
+        }
+        
+        .header p {
+            margin: 5px 0 0 0;
+            font-size: 16px;
+            opacity: 0.9;
+        }
+        
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-left: 4px solid #6d28aa;
+        }
+        
+        .card h3 {
+            margin: 0 0 10px 0;
+            color: #4a0e78;
+            font-size: 18px;
+        }
+        
+        .card .metric {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2c5aa0;
+        }
+        
+        .table-container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        
+        .table-header {
+            background: linear-gradient(135deg, #4a0e78 0%, #6d28aa 100%);
+            color: white;
+            padding: 15px 20px;
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            color: #495057;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+            transition: background-color 0.2s ease;
+        }
+        
+        th:hover {
+            background-color: #e9ecef;
+        }
+        
+        th.sortable::after {
+            content: ' ↕';
+            font-size: 12px;
+            opacity: 0.5;
+            margin-left: 5px;
+        }
+        
+        th.sort-asc::after {
+            content: ' ↑';
+            opacity: 1;
+            color: #6d28aa;
+        }
+        
+        th.sort-desc::after {
+            content: ' ↓';
+            opacity: 1;
+            color: #6d28aa;
+        }
+        
+        tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .rank {
+            font-weight: bold;
+            color: #6d28aa;
+            width: 40px;
+        }
+        
+        .driver-name {
+            font-weight: 600;
+            color: #2c5aa0;
+        }
+        
+        .metric-bad {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        
+        .metric-good {
+            color: #28a745;
+            font-weight: bold;
+        }
+        
+        .metric-warning {
+            color: #ffc107;
+            font-weight: bold;
+        }
+        
+        .dna-ratio {
+            background-color: #fff3cd;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        
+        .ils-score {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .ils-excellent { background-color: #28a745; }
+        .ils-good { background-color: #20c997; }
+        .ils-warning { background-color: #ffc107; color: #212529; }
+        .ils-poor { background-color: #dc3545; }
+        
+        .work-area {
+            font-size: 11px;
+            color: #6c757d;
+            background-color: #e9ecef;
+            padding: 2px 6px;
+            border-radius: 3px;
+            display: inline-block;
+        }
+        
+        .filters {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .filter-btn {
+            padding: 8px 16px;
+            background: white;
+            border: 2px solid #6d28aa;
+            border-radius: 20px;
+            cursor: pointer;
+            color: #6d28aa;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .filter-btn:hover, .filter-btn.active {
+            background: #6d28aa;
+            color: white;
+        }
+        
+        @media (max-width: 768px) {
+            .summary-cards {
+                grid-template-columns: 1fr;
+            }
+            
+            table {
+                font-size: 12px;
+            }
+            
+            th, td {
+                padding: 8px 4px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>FedEx Driver Performance Summary</h1>
+        <p>Week of July 26 - August 1, 2025 | DNA/Delivery Performance Analysis</p>
+    </div>
+    
+    <div class="summary-cards">
+        <div class="card">
+            <h3>Total Drivers</h3>
+            <div class="metric">33</div>
+        </div>
+        <div class="card">
+            <h3>Avg ILS%</h3>
+            <div class="metric">94.2%</div>
+        </div>
+        <div class="card">
+            <h3>Total DNAs</h3>
+            <div class="metric">508</div>
+        </div>
+        <div class="card">
+            <h3>Perfect ILS Drivers</h3>
+            <div class="metric">5</div>
+        </div>
+    </div>
+    
+    <div class="filters">
+        <button class="filter-btn" onclick="showTable('worst-dna')">Worst DNA Performers</button>
+        <button class="filter-btn" onclick="showTable('best-ils')">Best ILS Performers</button>
+        <button class="filter-btn active" onclick="showTable('all-drivers')">All Drivers</button>
+        <button class="filter-btn" onclick="downloadExcel()" style="background: #28a745; color: white; border-color: #28a745;">📊 Download Excel</button>
+        <button class="filter-btn" onclick="downloadCSV()" style="background: #17a2b8; color: white; border-color: #17a2b8;">📄 Download CSV</button>
+    </div>
+    
+    <div id="worst-dna" class="table-container" style="display: none;">
+        <div class="table-header">Bottom 10 Drivers by DNA Performance (Higher DNA = Worse Performance)</div>
+        <table id="worstDnaTable">
+            <thead>
+                <tr>
+                    <th class="sortable" onclick="sortTableByColumn('worstDnaTable', 0, 'number')">Rank</th>
+                    <th class="sortable" onclick="sortTableByColumn('worstDnaTable', 1, 'text')">Driver Name</th>
+                    <th class="sortable" onclick="sortTableByColumn('worstDnaTable', 2, 'text')">Work Area</th>
+                    <th class="sortable" onclick="sortTableByColumn('worstDnaTable', 3, 'number')">Total DNAs</th>
+                    <th class="sortable" onclick="sortTableByColumn('worstDnaTable', 4, 'number')">Act Del Stops</th>
+                    <th class="sortable" onclick="sortTableByColumn('worstDnaTable', 5, 'percent')">DNA/Stop Ratio</th>
+                    <th class="sortable" onclick="sortTableByColumn('worstDnaTable', 6, 'number')">Days Worked</th>
+                    <th class="sortable" onclick="sortTableByColumn('worstDnaTable', 7, 'number')">Avg DNA/Day</th>
+                    <th class="sortable" onclick="sortTableByColumn('worstDnaTable', 8, 'percent')">ILS%</th>
+                    <th class="sortable sort-desc" onclick="sortTableByColumn('worstDnaTable', 9, 'number')">Total Packages</th>
+                </tr>
+            </thead>
+            <tbody><tr>
+                    <td class="rank">5</td>
+                    <td class="driver-name">Ramirez,Christopher</td>
+                    <td><span class="work-area">BLAIR102</span></td>
+                    <td class="metric-bad">36</td>
+                    <td>754</td>
+                    <td><span class="dna-ratio">4.8%</span></td>
+                    <td>9</td>
+                    <td>4.0</td>
+                    <td><span class="ils-score ils-poor">70.6%</span></td>
+                    <td>1242</td>
+                </tr><tr>
+                    <td class="rank">3</td>
+                    <td class="driver-name">STINES,DALTON JAMES</td>
+                    <td><span class="work-area">BLAIR444</span></td>
+                    <td class="metric-bad">41</td>
+                    <td>804</td>
+                    <td><span class="dna-ratio">5.1%</span></td>
+                    <td>6</td>
+                    <td class="metric-warning">6.8</td>
+                    <td><span class="ils-score ils-good">96.4%</span></td>
+                    <td>1083</td>
+                </tr><tr>
+                    <td class="rank">7</td>
+                    <td class="driver-name">HILL,JUSTIN LEE</td>
+                    <td><span class="work-area">BLAIR106</span></td>
+                    <td class="metric-warning">30</td>
+                    <td>853</td>
+                    <td><span class="dna-ratio">3.5%</span></td>
+                    <td>5</td>
+                    <td>6.0</td>
+                    <td><span class="ils-score ils-excellent">97.6%</span></td>
+                    <td>1004</td>
+                </tr><tr>
+                    <td class="rank">2</td>
+                    <td class="driver-name">MOORE,ROBBY WAYNE</td>
+                    <td><span class="work-area">BLAIR112</span></td>
+                    <td class="metric-bad">43</td>
+                    <td>651</td>
+                    <td><span class="dna-ratio">6.6%</span></td>
+                    <td>6</td>
+                    <td class="metric-warning">7.2</td>
+                    <td><span class="ils-score ils-good">95.4%</span></td>
+                    <td>931</td>
+                </tr><tr>
+                    <td class="rank">6</td>
+                    <td class="driver-name">OBICHERE,TOCHI CHRIS</td>
+                    <td><span class="work-area">BLAIR106</span></td>
+                    <td class="metric-warning">31</td>
+                    <td>761</td>
+                    <td><span class="dna-ratio">4.1%</span></td>
+                    <td>5</td>
+                    <td>6.2</td>
+                    <td><span class="ils-score ils-good">97.4%</span></td>
+                    <td>871</td>
+                </tr><tr>
+                    <td class="rank">10</td>
+                    <td class="driver-name">LOWE,DONAVAN MARCELLE</td>
+                    <td><span class="work-area">BLAIR112</span></td>
+                    <td class="metric-warning">25</td>
+                    <td>658</td>
+                    <td><span class="dna-ratio">3.8%</span></td>
+                    <td>5</td>
+                    <td>5.0</td>
+                    <td><span class="ils-score ils-good">95.9%</span></td>
+                    <td>796</td>
+                </tr><tr>
+                    <td class="rank">9</td>
+                    <td class="driver-name">COX,ANTONIO MAURICE</td>
+                    <td><span class="work-area">BLAIR414</span></td>
+                    <td class="metric-warning">26</td>
+                    <td>598</td>
+                    <td><span class="dna-ratio">4.3%</span></td>
+                    <td>6</td>
+                    <td>4.3</td>
+                    <td><span class="ils-score ils-good">95.8%</span></td>
+                    <td>756</td>
+                </tr><tr>
+                    <td class="rank">4</td>
+                    <td class="driver-name">ROGERS,ANTONIO DEPREE</td>
+                    <td><span class="work-area">BLAIR/817</span></td>
+                    <td class="metric-bad">40</td>
+                    <td>564</td>
+                    <td><span class="dna-ratio">7.1%</span></td>
+                    <td>5</td>
+                    <td class="metric-warning">8.0</td>
+                    <td><span class="ils-score ils-excellent">97.8%</span></td>
+                    <td>672</td>
+                </tr><tr>
+                    <td class="rank">1</td>
+                    <td class="driver-name">EL HADIDI,MOATAZ FATHI</td>
+                    <td><span class="work-area">BLAIR106</span></td>
+                    <td class="metric-bad">113</td>
+                    <td>59</td>
+                    <td><span class="dna-ratio">191.5%</span></td>
+                    <td>2</td>
+                    <td class="metric-bad">56.5</td>
+                    <td><span class="ils-score ils-poor">73.5%</span></td>
+                    <td>173</td>
+                </tr><tr>
+                    <td class="rank">8</td>
+                    <td class="driver-name">Murdock,Eduardo Treyante</td>
+                    <td><span class="work-area">BLAIR102</span></td>
+                    <td class="metric-warning">28</td>
+                    <td>1</td>
+                    <td><span class="dna-ratio">2800.0%</span></td>
+                    <td>1</td>
+                    <td class="metric-bad">28.0</td>
+                    <td><span class="ils-score ils-poor">42.9%</span></td>
+                    <td>21</td>
+                </tr></tbody>
+        </table>
+    </div>
+    
+    <div id="best-ils" class="table-container" style="display: none;">
+        <div class="table-header">Top 10 Drivers by ILS% Performance (Best Scanning Performance)</div>
+        <table id="bestIlsTable">
+            <thead>
+                <tr>
+                    <th class="sortable" onclick="sortTableByColumn('bestIlsTable', 0, 'number')">Rank</th>
+                    <th class="sortable" onclick="sortTableByColumn('bestIlsTable', 1, 'text')">Driver Name</th>
+                    <th class="sortable" onclick="sortTableByColumn('bestIlsTable', 2, 'text')">Work Area</th>
+                    <th class="sortable" onclick="sortTableByColumn('bestIlsTable', 3, 'percent')">ILS%</th>
+                    <th class="sortable" onclick="sortTableByColumn('bestIlsTable', 4, 'number')">Total DNAs</th>
+                    <th class="sortable" onclick="sortTableByColumn('bestIlsTable', 5, 'number')">Act Del Stops</th>
+                    <th class="sortable" onclick="sortTableByColumn('bestIlsTable', 6, 'percent')">DNA/Stop Ratio</th>
+                    <th class="sortable" onclick="sortTableByColumn('bestIlsTable', 7, 'number')">Days Worked</th>
+                    <th class="sortable" onclick="sortTableByColumn('bestIlsTable', 8, 'number')">Total Packages</th>
+                    <th class="sortable sort-desc" onclick="sortTableByColumn('bestIlsTable', 9, 'number')">Avg Pkgs/Day</th>
+                </tr>
+            </thead>
+            <tbody><tr>
+                    <td class="rank">6</td>
+                    <td class="driver-name">CROCKETT,MILLICENT YVETTE</td>
+                    <td><span class="work-area">BLAIRB408</span></td>
+                    <td><span class="ils-score ils-excellent">99.1%</span></td>
+                    <td>3</td>
+                    <td>186</td>
+                    <td><span class="dna-ratio">1.6%</span></td>
+                    <td>1</td>
+                    <td>220</td>
+                    <td>220.0</td>
+                </tr><tr>
+                    <td class="rank">7</td>
+                    <td class="driver-name">ROBINSON,CHRISTIAN</td>
+                    <td><span class="work-area">MANGOB/410</span></td>
+                    <td><span class="ils-score ils-excellent">99.1%</span></td>
+                    <td>8</td>
+                    <td>757</td>
+                    <td><span class="dna-ratio">1.1%</span></td>
+                    <td>5</td>
+                    <td>941</td>
+                    <td>188.2</td>
+                </tr><tr>
+                    <td class="rank">5</td>
+                    <td class="driver-name">VELA PEREZ,FRANCISCO</td>
+                    <td><span class="work-area">BLAIR414</span></td>
+                    <td><span class="ils-score ils-excellent">99.6%</span></td>
+                    <td class="metric-good">2</td>
+                    <td>836</td>
+                    <td><span class="dna-ratio">0.2%</span></td>
+                    <td>6</td>
+                    <td>1125</td>
+                    <td>187.5</td>
+                </tr><tr>
+                    <td class="rank">1</td>
+                    <td class="driver-name">CONWELL,RASHAD ANTHANEZ</td>
+                    <td><span class="work-area">BLAIR138</span></td>
+                    <td><span class="ils-score ils-excellent">100.0%</span></td>
+                    <td class="metric-good">0</td>
+                    <td>683</td>
+                    <td><span class="dna-ratio">0.0%</span></td>
+                    <td>5</td>
+                    <td>868</td>
+                    <td>173.6</td>
+                </tr><tr>
+                    <td class="rank">9</td>
+                    <td class="driver-name">BROM,CARSON MATTHEW</td>
+                    <td><span class="work-area">BLAIR106</span></td>
+                    <td><span class="ils-score ils-excellent">98.6%</span></td>
+                    <td>6</td>
+                    <td>254</td>
+                    <td><span class="dna-ratio">2.4%</span></td>
+                    <td>2</td>
+                    <td>300</td>
+                    <td>150.0</td>
+                </tr><tr>
+                    <td class="rank">8</td>
+                    <td class="driver-name">adewuyi,oluwaseun</td>
+                    <td><span class="work-area">BLAIR106</span></td>
+                    <td><span class="ils-score ils-excellent">98.7%</span></td>
+                    <td>2</td>
+                    <td>127</td>
+                    <td><span class="dna-ratio">1.6%</span></td>
+                    <td>1</td>
+                    <td>147</td>
+                    <td>147.0</td>
+                </tr><tr>
+                    <td class="rank">2</td>
+                    <td class="driver-name">MOORE,ANGELA G</td>
+                    <td><span class="work-area">BLAIRC/306</span></td>
+                    <td><span class="ils-score ils-excellent">100.0%</span></td>
+                    <td class="metric-good">0</td>
+                    <td>757</td>
+                    <td><span class="dna-ratio">0.0%</span></td>
+                    <td>7</td>
+                    <td>1006</td>
+                    <td>143.7</td>
+                </tr><tr>
+                    <td class="rank">10</td>
+                    <td class="driver-name">ROGERS,ANTONIO DEPREE</td>
+                    <td><span class="work-area">BLAIR/817</span></td>
+                    <td><span class="ils-score ils-excellent">97.8%</span></td>
+                    <td class="metric-bad">40</td>
+                    <td>564</td>
+                    <td><span class="dna-ratio">7.1%</span></td>
+                    <td>5</td>
+                    <td>672</td>
+                    <td>134.4</td>
+                </tr><tr>
+                    <td class="rank">3</td>
+                    <td class="driver-name">ROSARIO Jr.,ANGEL LUIS</td>
+                    <td><span class="work-area">BLAIR448</span></td>
+                    <td><span class="ils-score ils-excellent">100.0%</span></td>
+                    <td class="metric-good">0</td>
+                    <td>53</td>
+                    <td><span class="dna-ratio">0.0%</span></td>
+                    <td>3</td>
+                    <td>96</td>
+                    <td>32.0</td>
+                </tr><tr>
+                    <td class="rank">4</td>
+                    <td class="driver-name">Jennings,Daniel Everette</td>
+                    <td><span class="work-area">BLAIR450</span></td>
+                    <td><span class="ils-score ils-excellent">100.0%</span></td>
+                    <td class="metric-good">0</td>
+                    <td>25</td>
+                    <td><span class="dna-ratio">0.0%</span></td>
+                    <td>2</td>
+                    <td>56</td>
+                    <td>28.0</td>
+                </tr></tbody>
+        </table>
+    </div>
+    
+    <div id="all-drivers" class="table-container" style="display: block;">
+        <div class="table-header">All Drivers Performance Summary (Sorted by DNA Count)</div>
+        <table id="allDriversTable">
+            <thead>
+                <tr>
+                    <th class="sortable" onclick="sortTableByColumn('allDriversTable', 0, 'number')">Rank</th>
+                    <th class="sortable" onclick="sortTableByColumn('allDriversTable', 1, 'text')">Driver Name</th>
+                    <th class="sortable" onclick="sortTableByColumn('allDriversTable', 2, 'text')">Work Area</th>
+                    <th class="sortable sort-desc" onclick="sortTableByColumn('allDriversTable', 3, 'number')">Total DNAs</th>
+                    <th class="sortable" onclick="sortTableByColumn('allDriversTable', 4, 'number')">Act Del Stops</th>
+                    <th class="sortable" onclick="sortTableByColumn('allDriversTable', 5, 'percent')">DNA/Stop Ratio</th>
+                    <th class="sortable" onclick="sortTableByColumn('allDriversTable', 6, 'percent')">ILS%</th>
+                    <th class="sortable" onclick="sortTableByColumn('allDriversTable', 7, 'number')">Days Worked</th>
+                    <th class="sortable" onclick="sortTableByColumn('allDriversTable', 8, 'number')">Total Packages</th>
+                    <th class="sortable" onclick="sortTableByColumn('allDriversTable', 9, 'number')">Avg Pkgs/Day</th>
+                </tr>
+            </thead>
+            <tbody><tr>
+                    <td class="rank">1</td>
+                    <td class="driver-name">EL HADIDI,MOATAZ FATHI</td>
+                    <td><span class="work-area">BLAIR106</span></td>
+                    <td class="metric-bad">113</td>
+                    <td>93</td>
+                    <td><span class="dna-ratio">121.5%</span></td>
+                    <td><span class="ils-score ils-poor">73.5%</span></td>
+                    <td>2</td>
+                    <td>173</td>
+                    <td>86.5</td>
+                </tr><tr>
+                    <td class="rank">2</td>
+                    <td class="driver-name">MOORE,ROBBY WAYNE</td>
+                    <td><span class="work-area">BLAIR112</span></td>
+                    <td class="metric-bad">43</td>
+                    <td>463</td>
+                    <td><span class="dna-ratio">9.3%</span></td>
+                    <td><span class="ils-score ils-warning">95.4%</span></td>
+                    <td>6</td>
+                    <td>931</td>
+                    <td>155.2</td>
+                </tr><tr>
+                    <td class="rank">3</td>
+                    <td class="driver-name">STINES,DALTON JAMES</td>
+                    <td><span class="work-area">BLAIR444</span></td>
+                    <td class="metric-bad">41</td>
+                    <td>891</td>
+                    <td><span class="dna-ratio">4.6%</span></td>
+                    <td><span class="ils-score ils-warning">96.4%</span></td>
+                    <td>6</td>
+                    <td>1083</td>
+                    <td>180.5</td>
+                </tr><tr>
+                    <td class="rank">4</td>
+                    <td class="driver-name">ROGERS,ANTONIO DEPREE</td>
+                    <td><span class="work-area">BLAIR/817</span></td>
+                    <td class="metric-bad">40</td>
+                    <td>154</td>
+                    <td><span class="dna-ratio">26.0%</span></td>
+                    <td><span class="ils-score ils-warning">97.8%</span></td>
+                    <td>5</td>
+                    <td>672</td>
+                    <td>134.4</td>
+                </tr><tr>
+                    <td class="rank">6</td>
+                    <td class="driver-name">EDGE,BRADLEY DALLAS BARRAN</td>
+                    <td><span class="work-area">BLAIRB412</span></td>
+                    <td class="metric-bad">36</td>
+                    <td>230</td>
+                    <td><span class="dna-ratio">15.7%</span></td>
+                    <td><span class="ils-score ils-warning">97.7%</span></td>
+                    <td>5</td>
+                    <td>1289</td>
+                    <td>257.8</td>
+                </tr><tr>
+                    <td class="rank">5</td>
+                    <td class="driver-name">Ramirez,Christopher</td>
+                    <td><span class="work-area">BLAIR102</span></td>
+                    <td class="metric-bad">36</td>
+                    <td>1012</td>
+                    <td><span class="dna-ratio">3.6%</span></td>
+                    <td><span class="ils-score ils-poor">70.6%</span></td>
+                    <td>9</td>
+                    <td>1242</td>
+                    <td>138</td>
+                </tr><tr>
+                    <td class="rank">7</td>
+                    <td class="driver-name">Murdock,Eduardo Treyante</td>
+                    <td><span class="work-area">BLAIR102</span></td>
+                    <td class="metric-bad">28</td>
+                    <td>201</td>
+                    <td><span class="dna-ratio">13.9%</span></td>
+                    <td><span class="ils-score ils-warning">90.5%</span></td>
+                    <td>6</td>
+                    <td>974</td>
+                    <td>162.3</td>
+                </tr><tr>
+                    <td class="rank">8</td>
+                    <td class="driver-name">HILL,JUSTIN LEE</td>
+                    <td><span class="work-area">BLAIR106</span></td>
+                    <td class="metric-bad">26</td>
+                    <td>853</td>
+                    <td><span class="dna-ratio">3.0%</span></td>
+                    <td><span class="ils-score ils-warning">97.6%</span></td>
+                    <td>5</td>
+                    <td>1004</td>
+                    <td>200.8</td>
+                </tr><tr>
+                    <td class="rank">9</td>
+                    <td class="driver-name">OBICHERE,TOCHI CHRIS</td>
+                    <td><span class="work-area">BLAIR104</span></td>
+                    <td class="metric-warning">19</td>
+                    <td>761</td>
+                    <td><span class="dna-ratio">2.5%</span></td>
+                    <td><span class="ils-score ils-warning">97.9%</span></td>
+                    <td>5</td>
+                    <td>871</td>
+                    <td>174.2</td>
+                </tr><tr>
+                    <td class="rank">10</td>
+                    <td class="driver-name">ROUTH,CHRISTOPHER TRAVIS</td>
+                    <td><span class="work-area">BLAIRB406</span></td>
+                    <td class="metric-warning">14</td>
+                    <td>1000</td>
+                    <td><span class="dna-ratio">1.4%</span></td>
+                    <td><span class="ils-score ils-good">98.3%</span></td>
+                    <td>7</td>
+                    <td>1253</td>
+                    <td>179</td>
+                </tr><tr>
+                    <td class="rank">11</td>
+                    <td class="driver-name">DAWSON,MATTHEW</td>
+                    <td><span class="work-area">BLAIR110</span></td>
+                    <td class="metric-warning">11</td>
+                    <td>682</td>
+                    <td><span class="dna-ratio">1.6%</span></td>
+                    <td><span class="ils-score ils-good">98.1%</span></td>
+                    <td>5</td>
+                    <td>813</td>
+                    <td>162.6</td>
+                </tr><tr>
+                    <td class="rank">12</td>
+                    <td class="driver-name">BERRY,RODERICK GARNETT</td>
+                    <td><span class="work-area">BLAIR450</span></td>
+                    <td class="metric-warning">11</td>
+                    <td>108</td>
+                    <td><span class="dna-ratio">10.2%</span></td>
+                    <td><span class="ils-score ils-warning">97.6%</span></td>
+                    <td>4</td>
+                    <td>455</td>
+                    <td>113.8</td>
+                </tr><tr>
+                    <td class="rank">14</td>
+                    <td class="driver-name">HENDERSON,SAMUEL CHARLES</td>
+                    <td><span class="work-area">BLAIR134</span></td>
+                    <td class="metric-good">10</td>
+                    <td>1039</td>
+                    <td><span class="dna-ratio">1.0%</span></td>
+                    <td><span class="ils-score ils-good">98.9%</span></td>
+                    <td>7</td>
+                    <td>1218</td>
+                    <td>174</td>
+                </tr><tr>
+                    <td class="rank">13</td>
+                    <td class="driver-name">BROM,CARSON MATTHEW</td>
+                    <td><span class="work-area">BLAIR104</span></td>
+                    <td class="metric-good">10</td>
+                    <td>796</td>
+                    <td><span class="dna-ratio">1.3%</span></td>
+                    <td><span class="ils-score ils-good">98.7%</span></td>
+                    <td>6</td>
+                    <td>919</td>
+                    <td>153.2</td>
+                </tr><tr>
+                    <td class="rank">15</td>
+                    <td class="driver-name">WILLIAMS,TYQUAN KYLE</td>
+                    <td><span class="work-area">BLAIRB412</span></td>
+                    <td class="metric-good">8</td>
+                    <td>580</td>
+                    <td><span class="dna-ratio">1.4%</span></td>
+                    <td><span class="ils-score ils-good">99.0%</span></td>
+                    <td>4</td>
+                    <td>706</td>
+                    <td>176.5</td>
+                </tr><tr>
+                    <td class="rank">17</td>
+                    <td class="driver-name">ROBINSON,CHRISTIAN</td>
+                    <td><span class="work-area">MANGOB/410</span></td>
+                    <td class="metric-good">7</td>
+                    <td>757</td>
+                    <td><span class="dna-ratio">0.9%</span></td>
+                    <td><span class="ils-score ils-good">99.1%</span></td>
+                    <td>5</td>
+                    <td>941</td>
+                    <td>188.2</td>
+                </tr><tr>
+                    <td class="rank">16</td>
+                    <td class="driver-name">DICKERSON,ANGELO LABRUCE</td>
+                    <td><span class="work-area">BLAIRB/404</span></td>
+                    <td class="metric-good">7</td>
+                    <td>849</td>
+                    <td><span class="dna-ratio">0.8%</span></td>
+                    <td><span class="ils-score ils-good">98.8%</span></td>
+                    <td>7</td>
+                    <td>1098</td>
+                    <td>156.9</td>
+                </tr><tr>
+                    <td class="rank">18</td>
+                    <td class="driver-name">PEREZ OLMEDA,JONATHAN ANDRES</td>
+                    <td><span class="work-area">MANGOB/412</span></td>
+                    <td class="metric-good">7</td>
+                    <td>201</td>
+                    <td><span class="dna-ratio">3.5%</span></td>
+                    <td><span class="ils-score ils-warning">90.7%</span></td>
+                    <td>2</td>
+                    <td>261</td>
+                    <td>130.5</td>
+                </tr><tr>
+                    <td class="rank">19</td>
+                    <td class="driver-name">DANTZLER,JOHN LEE</td>
+                    <td><span class="work-area">BLAIRC/302</span></td>
+                    <td class="metric-good">6</td>
+                    <td>191</td>
+                    <td><span class="dna-ratio">3.1%</span></td>
+                    <td><span class="ils-score ils-good">98.9%</span></td>
+                    <td>4</td>
+                    <td>426</td>
+                    <td>106.5</td>
+                </tr><tr>
+                    <td class="rank">21</td>
+                    <td class="driver-name">JACKSON,DARION NOVA</td>
+                    <td><span class="work-area">BLAIRB412</span></td>
+                    <td class="metric-good">3</td>
+                    <td>658</td>
+                    <td><span class="dna-ratio">0.5%</span></td>
+                    <td><span class="ils-score ils-good">99.5%</span></td>
+                    <td>5</td>
+                    <td>792</td>
+                    <td>158.4</td>
+                </tr><tr>
+                    <td class="rank">20</td>
+                    <td class="driver-name">DAVIS,CLEMENT RODRIGUEZ</td>
+                    <td><span class="work-area">BLAIR112</span></td>
+                    <td class="metric-good">3</td>
+                    <td>126</td>
+                    <td><span class="dna-ratio">2.4%</span></td>
+                    <td><span class="ils-score ils-good">98.1%</span></td>
+                    <td>1</td>
+                    <td>152</td>
+                    <td>152</td>
+                </tr><tr>
+                    <td class="rank">25</td>
+                    <td class="driver-name">VELA PEREZ,FRANCISCO</td>
+                    <td><span class="work-area">BLAIR414</span></td>
+                    <td class="metric-good">2</td>
+                    <td>494</td>
+                    <td><span class="dna-ratio">0.4%</span></td>
+                    <td><span class="ils-score ils-good">99.6%</span></td>
+                    <td>6</td>
+                    <td>1125</td>
+                    <td>187.5</td>
+                </tr><tr>
+                    <td class="rank">22</td>
+                    <td class="driver-name">adewuyi,oluwaseun</td>
+                    <td><span class="work-area">BLAIR106</span></td>
+                    <td class="metric-good">2</td>
+                    <td>296</td>
+                    <td><span class="dna-ratio">0.7%</span></td>
+                    <td><span class="ils-score ils-good">99.1%</span></td>
+                    <td>6</td>
+                    <td>1434</td>
+                    <td>239</td>
+                </tr><tr>
+                    <td class="rank">24</td>
+                    <td class="driver-name">CROCKETT,MILLICENT YVETTE</td>
+                    <td><span class="work-area">BLAIRB408</span></td>
+                    <td class="metric-good">2</td>
+                    <td>186</td>
+                    <td><span class="dna-ratio">1.1%</span></td>
+                    <td><span class="ils-score ils-good">99.1%</span></td>
+                    <td>1</td>
+                    <td>220</td>
+                    <td>220</td>
+                </tr><tr>
+                    <td class="rank">23</td>
+                    <td class="driver-name">DAMIAN,CEDRIC</td>
+                    <td><span class="work-area">BLAIRB/404</span></td>
+                    <td class="metric-good">2</td>
+                    <td>441</td>
+                    <td><span class="dna-ratio">0.5%</span></td>
+                    <td><span class="ils-score ils-poor">80.5%</span></td>
+                    <td>10</td>
+                    <td>911</td>
+                    <td>91.1</td>
+                </tr><tr>
+                    <td class="rank">26</td>
+                    <td class="driver-name">BOUKATHER,WILLIAM AMEEN</td>
+                    <td><span class="work-area">MANGOB/412</span></td>
+                    <td class="metric-good">1</td>
+                    <td>587</td>
+                    <td><span class="dna-ratio">0.2%</span></td>
+                    <td><span class="ils-score ils-warning">97.3%</span></td>
+                    <td>4</td>
+                    <td>782</td>
+                    <td>195.5</td>
+                </tr><tr>
+                    <td class="rank">30</td>
+                    <td class="driver-name">MOORE,ANGELA G</td>
+                    <td><span class="work-area">BLAIRC/306</span></td>
+                    <td class="metric-good">0</td>
+                    <td>780</td>
+                    <td><span class="dna-ratio">0.0%</span></td>
+                    <td><span class="ils-score ils-excellent">100.0%</span></td>
+                    <td>7</td>
+                    <td>1006</td>
+                    <td>143.7</td>
+                </tr><tr>
+                    <td class="rank">29</td>
+                    <td class="driver-name">CONWELL,RASHAD ANTHANEZ</td>
+                    <td><span class="work-area">BLAIR138</span></td>
+                    <td class="metric-good">0</td>
+                    <td>728</td>
+                    <td><span class="dna-ratio">0.0%</span></td>
+                    <td><span class="ils-score ils-excellent">100.0%</span></td>
+                    <td>5</td>
+                    <td>868</td>
+                    <td>173.6</td>
+                </tr><tr>
+                    <td class="rank">32</td>
+                    <td class="driver-name">ROSARIO Jr.,ANGEL LUIS</td>
+                    <td><span class="work-area">BLAIR448</span></td>
+                    <td class="metric-good">0</td>
+                    <td>53</td>
+                    <td><span class="dna-ratio">0.0%</span></td>
+                    <td><span class="ils-score ils-excellent">100.0%</span></td>
+                    <td>3</td>
+                    <td>96</td>
+                    <td>32</td>
+                </tr><tr>
+                    <td class="rank">33</td>
+                    <td class="driver-name">Jennings,Daniel Everette</td>
+                    <td><span class="work-area">BLAIR450</span></td>
+                    <td class="metric-good">0</td>
+                    <td>25</td>
+                    <td><span class="dna-ratio">0.0%</span></td>
+                    <td><span class="ils-score ils-excellent">100.0%</span></td>
+                    <td>2</td>
+                    <td>56</td>
+                    <td>28</td>
+                </tr><tr>
+                    <td class="rank">28</td>
+                    <td class="driver-name">Tillman,Jodeci</td>
+                    <td><span class="work-area">BLAIR112</span></td>
+                    <td class="metric-good">0</td>
+                    <td>690</td>
+                    <td><span class="dna-ratio">0.0%</span></td>
+                    <td><span class="ils-score ils-good">99.5%</span></td>
+                    <td>4</td>
+                    <td>822</td>
+                    <td>205.5</td>
+                </tr><tr>
+                    <td class="rank">31</td>
+                    <td class="driver-name">HALL-MCPETERS,CHELSEA ELIZABETH</td>
+                    <td><span class="work-area">BLAIRB408</span></td>
+                    <td class="metric-good">0</td>
+                    <td>762</td>
+                    <td><span class="dna-ratio">0.0%</span></td>
+                    <td><span class="ils-score ils-good">99.3%</span></td>
+                    <td>5</td>
+                    <td>911</td>
+                    <td>182.2</td>
+                </tr><tr>
+                    <td class="rank">27</td>
+                    <td class="driver-name">BRIDGES,JAMES LOFTIN</td>
+                    <td><span class="work-area">BLAIR110</span></td>
+                    <td class="metric-good">0</td>
+                    <td>457</td>
+                    <td><span class="dna-ratio">0.0%</span></td>
+                    <td><span class="ils-score ils-poor">59.6%</span></td>
+                    <td>5</td>
+                    <td>772</td>
+                    <td>154.4</td>
+                </tr></tbody>
+        </table>
+    </div>
+    
+    <script>
+        // All drivers data - COMPLETE LIST OF 33 DRIVERS
+        const allDriversData = [
+            {rank: 1, name: "EL HADIDI,MOATAZ FATHI", area: "BLAIR106", dna: 113, stops: 93, ratio: "121.5%", ils: "73.5%", days: 2, packages: 173, avgPkg: 86.5},
+            {rank: 2, name: "MOORE,ROBBY WAYNE", area: "BLAIR112", dna: 43, stops: 463, ratio: "9.3%", ils: "95.4%", days: 6, packages: 931, avgPkg: 155.2},
+            {rank: 3, name: "STINES,DALTON JAMES", area: "BLAIR444", dna: 41, stops: 891, ratio: "4.6%", ils: "96.4%", days: 6, packages: 1083, avgPkg: 180.5},
+            {rank: 4, name: "ROGERS,ANTONIO DEPREE", area: "BLAIR/817", dna: 40, stops: 154, ratio: "26.0%", ils: "97.8%", days: 5, packages: 672, avgPkg: 134.4},
+            {rank: 5, name: "Ramirez,Christopher", area: "BLAIR102", dna: 36, stops: 1012, ratio: "3.6%", ils: "70.6%", days: 9, packages: 1242, avgPkg: 138.0},
+            {rank: 6, name: "EDGE,BRADLEY DALLAS BARRAN", area: "BLAIRB412", dna: 36, stops: 230, ratio: "15.7%", ils: "97.7%", days: 5, packages: 1289, avgPkg: 257.8},
+            {rank: 7, name: "Murdock,Eduardo Treyante", area: "BLAIR102", dna: 28, stops: 201, ratio: "13.9%", ils: "90.5%", days: 6, packages: 974, avgPkg: 162.3},
+            {rank: 8, name: "HILL,JUSTIN LEE", area: "BLAIR106", dna: 26, stops: 853, ratio: "3.0%", ils: "97.6%", days: 5, packages: 1004, avgPkg: 200.8},
+            {rank: 9, name: "OBICHERE,TOCHI CHRIS", area: "BLAIR104", dna: 19, stops: 761, ratio: "2.5%", ils: "97.9%", days: 5, packages: 871, avgPkg: 174.2},
+            {rank: 10, name: "ROUTH,CHRISTOPHER TRAVIS", area: "BLAIRB406", dna: 14, stops: 1000, ratio: "1.4%", ils: "98.3%", days: 7, packages: 1253, avgPkg: 179.0},
+            {rank: 11, name: "DAWSON,MATTHEW", area: "BLAIR110", dna: 11, stops: 682, ratio: "1.6%", ils: "98.1%", days: 5, packages: 813, avgPkg: 162.6},
+            {rank: 12, name: "BERRY,RODERICK GARNETT", area: "BLAIR450", dna: 11, stops: 108, ratio: "10.2%", ils: "97.6%", days: 4, packages: 455, avgPkg: 113.8},
+            {rank: 13, name: "BROM,CARSON MATTHEW", area: "BLAIR104", dna: 10, stops: 796, ratio: "1.3%", ils: "98.7%", days: 6, packages: 919, avgPkg: 153.2},
+            {rank: 14, name: "HENDERSON,SAMUEL CHARLES", area: "BLAIR134", dna: 10, stops: 1039, ratio: "1.0%", ils: "98.9%", days: 7, packages: 1218, avgPkg: 174.0},
+            {rank: 15, name: "WILLIAMS,TYQUAN KYLE", area: "BLAIRB412", dna: 8, stops: 580, ratio: "1.4%", ils: "99.0%", days: 4, packages: 706, avgPkg: 176.5},
+            {rank: 16, name: "DICKERSON,ANGELO LABRUCE", area: "BLAIRB/404", dna: 7, stops: 849, ratio: "0.8%", ils: "98.8%", days: 7, packages: 1098, avgPkg: 156.9},
+            {rank: 17, name: "ROBINSON,CHRISTIAN", area: "MANGOB/410", dna: 7, stops: 757, ratio: "0.9%", ils: "99.1%", days: 5, packages: 941, avgPkg: 188.2},
+            {rank: 18, name: "PEREZ OLMEDA,JONATHAN ANDRES", area: "MANGOB/412", dna: 7, stops: 201, ratio: "3.5%", ils: "90.7%", days: 2, packages: 261, avgPkg: 130.5},
+            {rank: 19, name: "DANTZLER,JOHN LEE", area: "BLAIRC/302", dna: 6, stops: 191, ratio: "3.1%", ils: "98.9%", days: 4, packages: 426, avgPkg: 106.5},
+            {rank: 20, name: "DAVIS,CLEMENT RODRIGUEZ", area: "BLAIR112", dna: 3, stops: 126, ratio: "2.4%", ils: "98.1%", days: 1, packages: 152, avgPkg: 152.0},
+            {rank: 21, name: "JACKSON,DARION NOVA", area: "BLAIRB412", dna: 3, stops: 658, ratio: "0.5%", ils: "99.5%", days: 5, packages: 792, avgPkg: 158.4},
+            {rank: 22, name: "adewuyi,oluwaseun", area: "BLAIR106", dna: 2, stops: 296, ratio: "0.7%", ils: "99.1%", days: 6, packages: 1434, avgPkg: 239.0},
+            {rank: 23, name: "DAMIAN,CEDRIC", area: "BLAIRB/404", dna: 2, stops: 441, ratio: "0.5%", ils: "80.5%", days: 10, packages: 911, avgPkg: 91.1},
+            {rank: 24, name: "CROCKETT,MILLICENT YVETTE", area: "BLAIRB408", dna: 2, stops: 186, ratio: "1.1%", ils: "99.1%", days: 1, packages: 220, avgPkg: 220.0},
+            {rank: 25, name: "VELA PEREZ,FRANCISCO", area: "BLAIR414", dna: 2, stops: 494, ratio: "0.4%", ils: "99.6%", days: 6, packages: 1125, avgPkg: 187.5},
+            {rank: 26, name: "BOUKATHER,WILLIAM AMEEN", area: "MANGOB/412", dna: 1, stops: 587, ratio: "0.2%", ils: "97.3%", days: 4, packages: 782, avgPkg: 195.5},
+            {rank: 27, name: "BRIDGES,JAMES LOFTIN", area: "BLAIR110", dna: 0, stops: 457, ratio: "0.0%", ils: "59.6%", days: 5, packages: 772, avgPkg: 154.4},
+            {rank: 28, name: "Tillman,Jodeci", area: "BLAIR112", dna: 0, stops: 690, ratio: "0.0%", ils: "99.5%", days: 4, packages: 822, avgPkg: 205.5},
+            {rank: 29, name: "CONWELL,RASHAD ANTHANEZ", area: "BLAIR138", dna: 0, stops: 728, ratio: "0.0%", ils: "100.0%", days: 5, packages: 868, avgPkg: 173.6},
+            {rank: 30, name: "MOORE,ANGELA G", area: "BLAIRC/306", dna: 0, stops: 780, ratio: "0.0%", ils: "100.0%", days: 7, packages: 1006, avgPkg: 143.7},
+            {rank: 31, name: "HALL-MCPETERS,CHELSEA ELIZABETH", area: "BLAIRB408", dna: 0, stops: 762, ratio: "0.0%", ils: "99.3%", days: 5, packages: 911, avgPkg: 182.2},
+            {rank: 32, name: "ROSARIO Jr.,ANGEL LUIS", area: "BLAIR448", dna: 0, stops: 53, ratio: "0.0%", ils: "100.0%", days: 3, packages: 96, avgPkg: 32.0},
+            {rank: 33, name: "Jennings,Daniel Everette", area: "BLAIR450", dna: 0, stops: 25, ratio: "0.0%", ils: "100.0%", days: 2, packages: 56, avgPkg: 28.0}
+        ];
+        
+        function downloadCSV() {
+            const headers = ['Rank', 'Driver Name', 'Work Area', 'Total DNAs', 'Act Del Stops', 'DNA/Stop Ratio', 'ILS%', 'Days Worked', 'Total Packages', 'Avg Packages/Day'];
+            
+            let csvContent = headers.join(',') + '\n';
+            
+            allDriversData.forEach(driver => {
+                const row = [
+                    driver.rank,
+                    `"${driver.name}"`,
+                    driver.area,
+                    driver.dna,
+                    driver.stops,
+                    driver.ratio.replace('%', ''),
+                    driver.ils.replace('%', ''),
+                    driver.days,
+                    driver.packages,
+                    driver.avgPkg
+                ];
+                csvContent += row.join(',') + '\n';
+            });
+            
+            // Create blob and download
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'FedEx_Driver_Performance_Summary.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        
+        function downloadExcel() {
+            // Create Excel-compatible HTML table
+            let excelContent = `
+                <table>
+                    <tr>
+                        <th colspan="10" style="text-align: center; font-size: 16px; background-color: #4a0e78; color: white;">FedEx Driver Performance Summary - Week 7/26-8/1/2025</th>
+                    </tr>
+                    <tr></tr>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Driver Name</th>
+                        <th>Work Area</th>
+                        <th>Total DNAs</th>
+                        <th>Act Del Stops</th>
+                        <th>DNA/Stop Ratio</th>
+                        <th>ILS%</th>
+                        <th>Days Worked</th>
+                        <th>Total Packages</th>
+                        <th>Avg Packages/Day</th>
+                    </tr>
+            `;
+            
+            allDriversData.forEach(driver => {
+                excelContent += `
+                    <tr>
+                        <td>${driver.rank}</td>
+                        <td>${driver.name}</td>
+                        <td>${driver.area}</td>
+                        <td>${driver.dna}</td>
+                        <td>${driver.stops}</td>
+                        <td>${driver.ratio}</td>
+                        <td>${driver.ils}</td>
+                        <td>${driver.days}</td>
+                        <td>${driver.packages}</td>
+                        <td>${driver.avgPkg}</td>
+                    </tr>
+                `;
+            });
+            
+            excelContent += '</table>';
+            
+            // Create blob and download
+            const blob = new Blob([excelContent], { type: 'application/vnd.ms-excel' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'FedEx_Driver_Performance_Summary.xls');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            // Don't change active button state
+            return false;
+        }
+        
+        // Sorting functionality
+        let currentSort = { table: null, column: null, direction: 'asc' };
+        
+        function sortTableByColumn(tableId, columnIndex, dataType) {
+            const table = document.getElementById(tableId);
+            const tbody = table.getElementsByTagName('tbody')[0];
+            const rows = Array.from(tbody.getElementsByTagName('tr'));
+            const headers = table.getElementsByTagName('th');
+            
+            // Reset all header classes
+            for (let header of headers) {
+                header.classList.remove('sort-asc', 'sort-desc');
+            }
+            
+            // Determine sort direction
+            let direction = 'asc';
+            if (currentSort.table === tableId && currentSort.column === columnIndex && currentSort.direction === 'asc') {
+                direction = 'desc';
+            }
+            
+            // Update current sort state
+            currentSort = { table: tableId, column: columnIndex, direction: direction };
+            
+            // Add appropriate class to header
+            headers[columnIndex].classList.add(direction === 'asc' ? 'sort-asc' : 'sort-desc');
+            
+            // Sort rows
+            rows.sort((a, b) => {
+                let aVal = a.getElementsByTagName('td')[columnIndex].textContent.trim();
+                let bVal = b.getElementsByTagName('td')[columnIndex].textContent.trim();
+                
+                // Handle different data types
+                if (dataType === 'number') {
+                    aVal = parseFloat(aVal) || 0;
+                    bVal = parseFloat(bVal) || 0;
+                } else if (dataType === 'percent') {
+                    aVal = parseFloat(aVal.replace('%', '')) || 0;
+                    bVal = parseFloat(bVal.replace('%', '')) || 0;
+                } else {
+                    aVal = aVal.toLowerCase();
+                    bVal = bVal.toLowerCase();
+                }
+                
+                if (aVal < bVal) return direction === 'asc' ? -1 : 1;
+                if (aVal > bVal) return direction === 'asc' ? 1 : -1;
+                return 0;
+            });
+            
+            // Clear tbody and re-append sorted rows
+            tbody.innerHTML = '';
+            rows.forEach(row => tbody.appendChild(row));
+        }
+        
+        // Add event listeners when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            // Make sure the first tab is active
+            showTable('worst-dna');
+        });
+        
+        function showTable(tableId) {
+            // Hide all tables
+            document.getElementById('worst-dna').style.display = 'none';
+            document.getElementById('best-ils').style.display = 'none';
+            document.getElementById('all-drivers').style.display = 'none';
+            
+            // Remove active class from all buttons
+            const buttons = document.querySelectorAll('.filter-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            
+            // Show selected table
+            document.getElementById(tableId).style.display = 'block';
+            
+            // Add active class to clicked button - find the button that was clicked
+            const clickedButton = Array.from(buttons).find(btn => 
+                (tableId === 'worst-dna' && btn.textContent.includes('Worst DNA')) ||
+                (tableId === 'best-ils' && btn.textContent.includes('Best ILS')) ||
+                (tableId === 'all-drivers' && btn.textContent.includes('All Drivers'))
+            );
+            if (clickedButton) {
+                clickedButton.classList.add('active');
+            }
+            
+            // Populate all drivers table if needed
+            if (tableId === 'all-drivers') {
+                populateAllDriversTable();
+            }
+        }
+        
+        function populateAllDriversTable() {
+            const tbody = document.querySelector('#allDriversTable tbody');
+            tbody.innerHTML = '';
+            
+            allDriversData.forEach(driver => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="rank">${driver.rank}</td>
+                    <td class="driver-name">${driver.name}</td>
+                    <td><span class="work-area">${driver.area}</span></td>
+                    <td class="${driver.dna > 20 ? 'metric-bad' : driver.dna > 10 ? 'metric-warning' : 'metric-good'}">${driver.dna}</td>
+                    <td>${driver.stops}</td>
+                    <td><span class="dna-ratio">${driver.ratio}</span></td>
+                    <td><span class="ils-score ${driver.ils === '100.0%' ? 'ils-excellent' : parseFloat(driver.ils) >= 98 ? 'ils-good' : parseFloat(driver.ils) >= 90 ? 'ils-warning' : 'ils-poor'}">${driver.ils}</span></td>
+                    <td>${driver.days}</td>
+                    <td>${driver.packages}</td>
+                    <td>${driver.avgPkg}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+    </script>
+
+</body></html>
